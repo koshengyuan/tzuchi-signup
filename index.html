@@ -20,14 +20,28 @@
             color: #16a34a;
             font-weight: bold;
         }
+        /* 雲端連線狀態燈號 */
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .status-offline { background-color: #ef4444; } /* 紅燈 */
+        .status-online { background-color: #22c55e; box-shadow: 0 0 8px #22c55e; } /* 綠燈 */
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
 
     <!-- 頂部導航 -->
     <nav class="bg-green-700 text-white shadow-md">
-        <div class="max-w-6xl mx-auto px-4 py-4 sm:py-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-center tracking-wider">2026年中區7月半日精進報名人數回報</h1>
+        <div class="max-w-6xl mx-auto px-4 py-4 sm:py-6 flex flex-col sm:flex-row justify-between items-center">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-wider mb-2 sm:mb-0">2026年中區7月半日精進報名人數回報</h1>
+            <div class="text-sm font-medium bg-green-800 px-3 py-1 rounded-full flex items-center">
+                <span id="cloud-status-dot" class="status-dot status-offline"></span>
+                <span id="cloud-status-text">雲端連線中...</span>
+            </div>
         </div>
     </nav>
 
@@ -116,7 +130,7 @@
                 </div>
 
                 <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
-                    提交回報資料
+                    提交回報資料至雲端
                 </button>
             </form>
         </div>
@@ -125,9 +139,7 @@
         <div id="section-stats" class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6 hidden">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-bold text-gray-700">2026年大中區委員慈誠精進研習報名人數統計表</h2>
-                <button onclick="renderTable()" class="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1 rounded border border-blue-200 transition-colors">
-                    重新整理
-                </button>
+                <div class="text-xs text-gray-500 italic bg-gray-50 px-2 py-1 rounded">資料已啟用雲端即時連線同步</div>
             </div>
             
             <div class="overflow-x-auto">
@@ -168,7 +180,27 @@
         <span id="toast-msg">回報成功！</span>
     </div>
 
-    <script>
+    <!-- 引入 Firebase SDK (以 module 方式) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. 初始化 Firebase 與環境變數設定
+        // ==========================================
+        let firebaseConfig = {};
+        try {
+            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        } catch(e) { console.error("Firebase config parsing error:", e); }
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tzuchi-signup-app';
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let currentUser = null;
+
         // 系統資料結構：聯區與和氣區對應
         const structureData = {
             "第一聯區": ["A01-南屯和氣一", "A02-南屯和氣二", "A03-南區和氣一", "A04-南區和氣二", "A05-烏日和氣"],
@@ -179,11 +211,58 @@
             "第六聯區": ["A28-西屯和氣一", "A29-西屯和氣二", "A30-大雅和氣", "A31-北屯和氣四"]
         };
 
-        // 暫存提交資料的陣列 (目前存在記憶體中)
+        // 雲端同步下來的資料存放在此
         let submissions = [];
 
+        // ==========================================
+        // 2. 身份驗證與雲端即時連線 (Real-time Listener)
+        // ==========================================
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                document.getElementById('cloud-status-text').textContent = "連線失敗";
+            }
+        };
+
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                // 認證成功，變更狀態燈號
+                document.getElementById('cloud-status-dot').classList.replace('status-offline', 'status-online');
+                document.getElementById('cloud-status-text').textContent = "雲端已連線";
+
+                // 建立 Firestore 即時監聽器 (Listener)
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+                onSnapshot(colRef, (snapshot) => {
+                    submissions = [];
+                    snapshot.forEach((doc) => {
+                        submissions.push(doc.data());
+                    });
+                    // 當雲端資料有變更時，自動重新繪製統計表格！
+                    renderTable();
+                }, (error) => {
+                    console.error("雲端讀取錯誤: ", error);
+                });
+            } else {
+                document.getElementById('cloud-status-dot').classList.replace('status-online', 'status-offline');
+                document.getElementById('cloud-status-text').textContent = "連線中斷";
+            }
+        });
+
+        // ==========================================
+        // 3. 畫面邏輯與函數 (掛載至 window 供 HTML 呼叫)
+        // ==========================================
+        
         // 頁籤切換邏輯
-        function switchTab(tabName) {
+        window.switchTab = function(tabName) {
             const formSection = document.getElementById('section-form');
             const statsSection = document.getElementById('section-stats');
             const formTabBtn = document.getElementById('tab-form');
@@ -199,17 +278,16 @@
                 statsSection.classList.remove('hidden');
                 formTabBtn.classList.remove('tab-active');
                 statsTabBtn.classList.add('tab-active');
-                renderTable(); // 切換到統計表時重新渲染資料
+                renderTable();
             }
-        }
+        };
 
         // 動態更新和氣區下拉選單
-        function updateHeqiOptions() {
+        window.updateHeqiOptions = function() {
             const districtSelect = document.getElementById('district');
             const heqiSelect = document.getElementById('heqi');
             const selectedDistrict = districtSelect.value;
 
-            // 清空現有選項
             heqiSelect.innerHTML = '<option value="">請選擇和氣區</option>';
 
             if (selectedDistrict && structureData[selectedDistrict]) {
@@ -227,21 +305,26 @@
                 heqiSelect.classList.add('bg-gray-50');
                 heqiSelect.innerHTML = '<option value="">請先選擇聯區</option>';
             }
-        }
+        };
 
-        // 顯示提示訊息 (取代 alert)
-        function showToast(message) {
+        // 顯示提示訊息
+        window.showToast = function(message) {
             const toast = document.getElementById('toast');
             document.getElementById('toast-msg').textContent = message;
             toast.classList.remove('translate-y-20', 'opacity-0');
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
-        }
+        };
 
-        // 處理表單送出
-        function handleFormSubmit(event) {
-            event.preventDefault(); // 防止頁面重新載入
+        // 處理表單送出寫入雲端
+        window.handleFormSubmit = async function(event) {
+            event.preventDefault();
+
+            if (!currentUser) {
+                window.showToast("目前尚未連線至雲端，請稍候重試！");
+                return;
+            }
 
             const formData = {
                 district: document.getElementById('district').value,
@@ -253,29 +336,32 @@
                 train_tzu: parseInt(document.getElementById('num_train_tzu').value) || 0,
                 volunteer: parseInt(document.getElementById('num_volunteer').value) || 0,
                 other: parseInt(document.getElementById('num_other').value) || 0,
-                staff: parseInt(document.getElementById('num_staff').value) || 0
+                staff: parseInt(document.getElementById('num_staff').value) || 0,
+                updatedAt: new Date().toISOString() // 記錄更新時間
             };
 
-            // 如果該和氣區已經有資料，則覆蓋 (以最後填寫為準)
-            const existingIndex = submissions.findIndex(s => s.heqi === formData.heqi);
-            if (existingIndex >= 0) {
-                submissions[existingIndex] = formData;
-            } else {
-                submissions.push(formData);
+            // 使用「和氣區名稱」作為文件ID (Document ID)，這樣同區再次回報就會自動覆蓋更新
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'submissions', formData.heqi);
+                await setDoc(docRef, formData);
+                
+                window.showToast(`已成功同步 ${formData.heqi} 的資料至雲端！`);
+                
+                setTimeout(() => {
+                    window.switchTab('stats');
+                }, 1000);
+            } catch (error) {
+                console.error("寫入雲端資料庫時發生錯誤:", error);
+                window.showToast("資料同步失敗，請檢查網路連線。");
             }
+        };
 
-            showToast(`已成功記錄 ${formData.heqi} 的資料！`);
-            
-            // 延遲跳轉至統計表，讓使用者看到成功訊息
-            setTimeout(() => {
-                switchTab('stats');
-            }, 1000);
-        }
-
-        // 渲染統計表
-        function renderTable() {
+        // 渲染統計表 (資料來自雲端)
+        window.renderTable = function() {
             const tbody = document.getElementById('stats-table-body');
             const tfoot = document.getElementById('stats-table-foot');
+            if (!tbody || !tfoot) return;
+            
             tbody.innerHTML = '';
             
             let grandTotals = {
@@ -283,7 +369,6 @@
                 volunteer: 0, other: 0, staff: 0, sum: 0
             };
 
-            // 依序渲染各聯區
             for (const [district, heqiList] of Object.entries(structureData)) {
                 let districtTotals = {
                     cert_comm: 0, cert_tzu: 0, train_comm: 0, train_tzu: 0,
@@ -293,7 +378,7 @@
                 let isFirstRowOfDistrict = true;
 
                 heqiList.forEach(heqi => {
-                    // 尋找是否有提交記錄
+                    // 從雲端下載的資料中尋找該和氣區
                     const record = submissions.find(s => s.heqi === heqi) || {
                         cert_comm: 0, cert_tzu: 0, train_comm: 0, train_tzu: 0,
                         volunteer: 0, other: 0, staff: 0
@@ -312,7 +397,6 @@
                     districtTotals.staff += record.staff;
                     districtTotals.sum += rowSum;
 
-                    // 產生 HTML 列
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-gray-50";
                     
@@ -337,7 +421,7 @@
                     tbody.appendChild(tr);
                 });
 
-                // 產生小計列
+                // 小計列
                 const subTr = document.createElement('tr');
                 subTr.className = "bg-green-50/50 font-medium";
                 subTr.innerHTML = `
@@ -353,7 +437,7 @@
                 `;
                 tbody.appendChild(subTr);
 
-                // 累加總計
+                // 累加至總計
                 grandTotals.cert_comm += districtTotals.cert_comm;
                 grandTotals.cert_tzu += districtTotals.cert_tzu;
                 grandTotals.train_comm += districtTotals.train_comm;
@@ -364,7 +448,7 @@
                 grandTotals.sum += districtTotals.sum;
             }
 
-            // 產生底部大總計
+            // 總計列
             tfoot.innerHTML = `
                 <tr>
                     <td colspan="2" class="px-3 py-3 border text-center text-base font-bold text-gray-900">總計</td>
@@ -378,12 +462,12 @@
                     <td class="px-3 py-3 border text-center text-base font-bold text-red-600 bg-yellow-100">${grandTotals.sum}</td>
                 </tr>
             `;
-        }
-
-        // 初始化：頁面載入時先畫一次空表格
-        window.onload = () => {
-            renderTable();
         };
+
+        // 頁面載入時初始繪製一次空表格
+        window.addEventListener('DOMContentLoaded', () => {
+            window.renderTable();
+        });
     </script>
 </body>
 </html>
