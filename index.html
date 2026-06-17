@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年中區7月半日精進報名人數回報</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 隱藏數字輸入框的上下箭頭 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        .tab-active {
+            border-bottom: 2px solid #16a34a; /* Tailwind green-600 */
+            color: #16a34a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <!-- 頂部導航 -->
+    <nav class="bg-green-700 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 sm:py-6">
+            <h1 class="text-xl sm:text-2xl font-bold text-center tracking-wider">2026年中區7月半日精進報名人數回報</h1>
+        </div>
+    </nav>
+
+    <!-- 頁籤切換 -->
+    <div class="max-w-6xl mx-auto px-4 mt-6">
+        <div class="flex border-b border-gray-200">
+            <button id="tab-form" class="py-2 px-4 sm:px-6 text-sm sm:text-base text-gray-500 hover:text-green-600 focus:outline-none tab-active" onclick="switchTab('form')">
+                <svg class="w-5 h-5 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                填寫報名
+            </button>
+            <button id="tab-stats" class="py-2 px-4 sm:px-6 text-sm sm:text-base text-gray-500 hover:text-green-600 focus:outline-none" onclick="switchTab('stats')">
+                <svg class="w-5 h-5 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                完整統計表
+            </button>
+        </div>
+    </div>
+
+    <!-- 內容區域 -->
+    <main class="max-w-6xl mx-auto px-4 py-6 mb-12">
+        
+        <!-- 表單區塊 -->
+        <div id="section-form" class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 sm:p-8 max-w-2xl mx-auto block">
+            <h2 class="text-lg font-bold text-gray-700 mb-6 border-b pb-2">回報資料填寫</h2>
+            
+            <form id="reportForm" onsubmit="handleFormSubmit(event)">
+                <!-- 區域與地點選擇 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">聯區 <span class="text-red-500">*</span></label>
+                        <select id="district" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500" required onchange="updateHeqiOptions()">
+                            <option value="">請選擇聯區</option>
+                            <option value="第一聯區">第一聯區</option>
+                            <option value="第二聯區">第二聯區</option>
+                            <option value="第三聯區">第三聯區</option>
+                            <option value="第四聯區">第四聯區</option>
+                            <option value="第五聯區">第五聯區</option>
+                            <option value="第六聯區">第六聯區</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">和氣區 <span class="text-red-500">*</span></label>
+                        <select id="heqi" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-green-500 focus:border-green-500 bg-gray-50" required disabled>
+                            <option value="">請先選擇聯區</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">出席地點 <span class="text-red-500">*</span></label>
+                    <select id="location" class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-100 cursor-not-allowed text-gray-600" required>
+                        <option value="台中靜思堂" selected>台中靜思堂</option>
+                    </select>
+                </div>
+
+                <!-- 人數填寫 -->
+                <h3 class="text-md font-bold text-green-700 mb-4 bg-green-50 px-3 py-2 rounded">各身份報名人數</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">受證委員</label>
+                        <input type="number" id="num_cert_comm" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">受證慈誠</label>
+                        <input type="number" id="num_cert_tzu" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">培訓委員</label>
+                        <input type="number" id="num_train_comm" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">培訓慈誠</label>
+                        <input type="number" id="num_train_tzu" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">社區志工</label>
+                        <input type="number" id="num_volunteer" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <label class="text-sm font-medium text-gray-700">工作人員</label>
+                        <input type="number" id="num_staff" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2 sm:col-span-2">
+                        <label class="text-sm font-medium text-gray-700">其他</label>
+                        <input type="number" id="num_other" min="0" value="0" class="w-20 border border-gray-300 rounded-md shadow-sm py-1 px-2 text-center focus:outline-none focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
+                    提交回報資料
+                </button>
+            </form>
+        </div>
+
+        <!-- 統計表區塊 -->
+        <div id="section-stats" class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-6 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-700">2026年大中區委員慈誠精進研習報名人數統計表</h2>
+                <button onclick="renderTable()" class="text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1 rounded border border-blue-200 transition-colors">
+                    重新整理
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 border">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-gray-100">聯區</th>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-gray-100">和氣區</th>
+                            <th scope="col" colspan="2" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-green-50">受證</th>
+                            <th scope="col" colspan="2" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-blue-50">培訓</th>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider">社區志工</th>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider">其他</th>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-medium text-gray-500 uppercase tracking-wider">工作人員</th>
+                            <th scope="col" rowspan="2" class="px-3 py-3 border text-center text-xs font-bold text-gray-700 uppercase tracking-wider bg-yellow-50">合計</th>
+                        </tr>
+                        <tr>
+                            <th scope="col" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 bg-green-50">委員</th>
+                            <th scope="col" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 bg-green-50">慈誠</th>
+                            <th scope="col" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 bg-blue-50">委員</th>
+                            <th scope="col" class="px-3 py-2 border text-center text-xs font-medium text-gray-500 bg-blue-50">慈誠</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stats-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- JavaScript 將動態生成表格內容 -->
+                    </tbody>
+                    <tfoot id="stats-table-foot" class="bg-gray-100 font-bold">
+                        <!-- JavaScript 將動態生成總計列 -->
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 訊息提示框 (Toast) -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-gray-800 text-white px-6 py-3 rounded shadow-lg flex items-center z-50">
+        <svg class="w-5 h-5 mr-2 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toast-msg">回報成功！</span>
+    </div>
+
+    <script>
+        // 系統資料結構：聯區與和氣區對應
+        const structureData = {
+            "第一聯區": ["A01-南屯和氣一", "A02-南屯和氣二", "A03-南區和氣一", "A04-南區和氣二", "A05-烏日和氣"],
+            "第二聯區": ["A06-中西和氣一", "A07-中西和氣二", "A08-北中市和氣一", "A09-北中市和氣二", "A10-北中市和氣三", "A11-東區和氣"],
+            "第三聯區": ["A12-大里和氣一", "A13-大里和氣二", "A14-霧峰和氣", "A15-太平和氣一", "A16-太平和氣二"],
+            "第四聯區": ["A17-潭子和氣一", "A18-潭子和氣二", "A19-北屯和氣一", "A20-北屯和氣二", "A21-北屯和氣三", "A22-職志和氣"],
+            "第五聯區": ["A23-豐原和氣一", "A24-豐原和氣二", "A25-豐原和氣三", "A26-東勢和氣", "A27-后里和氣"],
+            "第六聯區": ["A28-西屯和氣一", "A29-西屯和氣二", "A30-大雅和氣", "A31-北屯和氣四"]
+        };
+
+        // 暫存提交資料的陣列 (目前存在記憶體中)
+        let submissions = [];
+
+        // 頁籤切換邏輯
+        function switchTab(tabName) {
+            const formSection = document.getElementById('section-form');
+            const statsSection = document.getElementById('section-stats');
+            const formTabBtn = document.getElementById('tab-form');
+            const statsTabBtn = document.getElementById('tab-stats');
+
+            if (tabName === 'form') {
+                formSection.classList.remove('hidden');
+                statsSection.classList.add('hidden');
+                formTabBtn.classList.add('tab-active');
+                statsTabBtn.classList.remove('tab-active');
+            } else {
+                formSection.classList.add('hidden');
+                statsSection.classList.remove('hidden');
+                formTabBtn.classList.remove('tab-active');
+                statsTabBtn.classList.add('tab-active');
+                renderTable(); // 切換到統計表時重新渲染資料
+            }
+        }
+
+        // 動態更新和氣區下拉選單
+        function updateHeqiOptions() {
+            const districtSelect = document.getElementById('district');
+            const heqiSelect = document.getElementById('heqi');
+            const selectedDistrict = districtSelect.value;
+
+            // 清空現有選項
+            heqiSelect.innerHTML = '<option value="">請選擇和氣區</option>';
+
+            if (selectedDistrict && structureData[selectedDistrict]) {
+                heqiSelect.disabled = false;
+                heqiSelect.classList.remove('bg-gray-50');
+                
+                structureData[selectedDistrict].forEach(heqi => {
+                    const option = document.createElement('option');
+                    option.value = heqi;
+                    option.textContent = heqi;
+                    heqiSelect.appendChild(option);
+                });
+            } else {
+                heqiSelect.disabled = true;
+                heqiSelect.classList.add('bg-gray-50');
+                heqiSelect.innerHTML = '<option value="">請先選擇聯區</option>';
+            }
+        }
+
+        // 顯示提示訊息 (取代 alert)
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 處理表單送出
+        function handleFormSubmit(event) {
+            event.preventDefault(); // 防止頁面重新載入
+
+            const formData = {
+                district: document.getElementById('district').value,
+                heqi: document.getElementById('heqi').value,
+                location: document.getElementById('location').value,
+                cert_comm: parseInt(document.getElementById('num_cert_comm').value) || 0,
+                cert_tzu: parseInt(document.getElementById('num_cert_tzu').value) || 0,
+                train_comm: parseInt(document.getElementById('num_train_comm').value) || 0,
+                train_tzu: parseInt(document.getElementById('num_train_tzu').value) || 0,
+                volunteer: parseInt(document.getElementById('num_volunteer').value) || 0,
+                other: parseInt(document.getElementById('num_other').value) || 0,
+                staff: parseInt(document.getElementById('num_staff').value) || 0
+            };
+
+            // 如果該和氣區已經有資料，則覆蓋 (以最後填寫為準)
+            const existingIndex = submissions.findIndex(s => s.heqi === formData.heqi);
+            if (existingIndex >= 0) {
+                submissions[existingIndex] = formData;
+            } else {
+                submissions.push(formData);
+            }
+
+            showToast(`已成功記錄 ${formData.heqi} 的資料！`);
+            
+            // 延遲跳轉至統計表，讓使用者看到成功訊息
+            setTimeout(() => {
+                switchTab('stats');
+            }, 1000);
+        }
+
+        // 渲染統計表
+        function renderTable() {
+            const tbody = document.getElementById('stats-table-body');
+            const tfoot = document.getElementById('stats-table-foot');
+            tbody.innerHTML = '';
+            
+            let grandTotals = {
+                cert_comm: 0, cert_tzu: 0, train_comm: 0, train_tzu: 0,
+                volunteer: 0, other: 0, staff: 0, sum: 0
+            };
+
+            // 依序渲染各聯區
+            for (const [district, heqiList] of Object.entries(structureData)) {
+                let districtTotals = {
+                    cert_comm: 0, cert_tzu: 0, train_comm: 0, train_tzu: 0,
+                    volunteer: 0, other: 0, staff: 0, sum: 0
+                };
+                
+                let isFirstRowOfDistrict = true;
+
+                heqiList.forEach(heqi => {
+                    // 尋找是否有提交記錄
+                    const record = submissions.find(s => s.heqi === heqi) || {
+                        cert_comm: 0, cert_tzu: 0, train_comm: 0, train_tzu: 0,
+                        volunteer: 0, other: 0, staff: 0
+                    };
+
+                    const rowSum = record.cert_comm + record.cert_tzu + record.train_comm + 
+                                   record.train_tzu + record.volunteer + record.other + record.staff;
+
+                    // 累加區域小計
+                    districtTotals.cert_comm += record.cert_comm;
+                    districtTotals.cert_tzu += record.cert_tzu;
+                    districtTotals.train_comm += record.train_comm;
+                    districtTotals.train_tzu += record.train_tzu;
+                    districtTotals.volunteer += record.volunteer;
+                    districtTotals.other += record.other;
+                    districtTotals.staff += record.staff;
+                    districtTotals.sum += rowSum;
+
+                    // 產生 HTML 列
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-50";
+                    
+                    let html = '';
+                    if (isFirstRowOfDistrict) {
+                        html += `<td rowspan="${heqiList.length + 1}" class="px-3 py-2 border text-center text-sm font-medium text-gray-900 bg-white align-middle">${district}</td>`;
+                        isFirstRowOfDistrict = false;
+                    }
+                    
+                    html += `
+                        <td class="px-3 py-2 border text-left text-sm text-gray-700">${heqi.split('-')[1]}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.cert_comm || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.cert_tzu || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.train_comm || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.train_tzu || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.volunteer || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.other || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm text-gray-700">${record.staff || ''}</td>
+                        <td class="px-3 py-2 border text-center text-sm font-bold text-gray-900 bg-yellow-50">${rowSum || ''}</td>
+                    `;
+                    tr.innerHTML = html;
+                    tbody.appendChild(tr);
+                });
+
+                // 產生小計列
+                const subTr = document.createElement('tr');
+                subTr.className = "bg-green-50/50 font-medium";
+                subTr.innerHTML = `
+                    <td class="px-3 py-2 border text-right text-sm text-green-800">小計</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.cert_comm || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.cert_tzu || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.train_comm || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.train_tzu || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.volunteer || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.other || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm text-green-800">${districtTotals.staff || 0}</td>
+                    <td class="px-3 py-2 border text-center text-sm font-bold text-green-900 bg-yellow-50/50">${districtTotals.sum || 0}</td>
+                `;
+                tbody.appendChild(subTr);
+
+                // 累加總計
+                grandTotals.cert_comm += districtTotals.cert_comm;
+                grandTotals.cert_tzu += districtTotals.cert_tzu;
+                grandTotals.train_comm += districtTotals.train_comm;
+                grandTotals.train_tzu += districtTotals.train_tzu;
+                grandTotals.volunteer += districtTotals.volunteer;
+                grandTotals.other += districtTotals.other;
+                grandTotals.staff += districtTotals.staff;
+                grandTotals.sum += districtTotals.sum;
+            }
+
+            // 產生底部大總計
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2" class="px-3 py-3 border text-center text-base font-bold text-gray-900">總計</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.cert_comm}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.cert_tzu}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.train_comm}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.train_tzu}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.volunteer}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.other}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-gray-900">${grandTotals.staff}</td>
+                    <td class="px-3 py-3 border text-center text-base font-bold text-red-600 bg-yellow-100">${grandTotals.sum}</td>
+                </tr>
+            `;
+        }
+
+        // 初始化：頁面載入時先畫一次空表格
+        window.onload = () => {
+            renderTable();
+        };
+    </script>
+</body>
+</html>
